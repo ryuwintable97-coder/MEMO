@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#3182f6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="MEMO" />
+  <title>MEMO · 빠른 메모</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-muted: #f9fafb;
+      --text: #191f28;
+      --text-sub: #4e5968;
+      --text-muted: #8b95a1;
+      --blue: #3182f6;
+      --blue-bg: #e8f3ff;
+      --green: #03b26f;
+      --red: #f04452;
+      --border: rgba(2, 32, 71, 0.06);
+      --shadow: 0 2px 16px rgba(15, 23, 42, 0.04);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { padding-bottom: calc(108px + var(--safe-bottom)); }
+    .app { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+
+    .header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(244, 246, 248, 0.88); backdrop-filter: blur(16px);
+      padding: calc(14px + var(--safe-top)) 0 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+    .brand span { color: var(--blue); }
+    .save-pill { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+
+    .card {
+      background: var(--surface); border-radius: var(--radius-lg);
+      padding: 18px; margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid var(--border);
+    }
+    input, textarea, select {
+      width: 100%; border: 1.5px solid #e5e8eb; background: var(--surface-muted);
+      color: var(--text); border-radius: var(--radius-sm); padding: 12px 14px;
+      font-size: 16px; font-family: inherit; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--blue); background: var(--surface); }
+    textarea { min-height: 112px; resize: vertical; line-height: 1.55; margin-top: 8px; }
+
+    .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    .chip {
+      border: none; border-radius: 999px; padding: 7px 12px; font-size: 12.5px; font-weight: 700;
+      background: var(--surface); color: var(--text-sub); cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04); white-space: nowrap;
+    }
+    .chip.active { background: var(--blue-bg); color: var(--blue); }
+    .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+    .filter-bar::-webkit-scrollbar { display: none; }
+
+    .btn-primary {
+      flex: 1; border: none; border-radius: var(--radius-sm); padding: 13px 16px;
+      font-size: 15px; font-weight: 700; background: var(--blue); color: #fff; cursor: pointer;
+    }
+    .btn-ghost {
+      border: none; border-radius: var(--radius-sm); padding: 13px 14px;
+      font-size: 14px; font-weight: 700; background: var(--surface-muted); color: var(--text-sub); cursor: pointer;
+    }
+
+    .memo-item {
+      background: var(--surface); border-radius: var(--radius-md); padding: 16px;
+      margin-bottom: 10px; box-shadow: var(--shadow); border: 1px solid var(--border);
+    }
+    .memo-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .memo-title { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; }
+    .memo-tag {
+      font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+      background: var(--blue-bg); color: var(--blue); flex-shrink: 0;
+    }
+    .memo-body {
+      margin-top: 8px; font-size: 14.5px; line-height: 1.55; color: var(--text-sub);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .check-line { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px; cursor: pointer; }
+    .check-line.done { text-decoration: line-through; color: var(--text-muted); }
+    .memo-foot {
+      margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .actions { display: flex; gap: 6px; }
+    .mini-btn {
+      border: none; background: var(--surface-muted); color: var(--text-sub);
+      border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn.danger { color: var(--red); }
+
+    .empty { text-align: center; padding: 36px 12px; color: var(--text-muted); font-size: 14px; }
+
+    .nav-wrap {
+      position: fixed; left: 0; right: 0; bottom: calc(10px + var(--safe-bottom)); z-index: 30;
+      display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
+    }
+    .nav {
+      pointer-events: auto; width: 100%; max-width: 480px;
+      background: rgba(255,255,255,0.95); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 22px;
+      box-shadow: 0 10px 30px rgba(15,23,42,0.12);
+      display: grid; grid-template-columns: 1fr 1fr; padding: 6px;
+    }
+    .nav button {
+      border: none; background: transparent; border-radius: 16px; padding: 10px;
+      font-size: 13px; font-weight: 700; color: var(--text-muted); cursor: pointer;
+    }
+    .nav button.active { background: var(--blue-bg); color: var(--blue); }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(82px + var(--safe-bottom)); transform: translateX(-50%) translateY(14px);
+      background: var(--text); color: #fff; font-size: 13px; font-weight: 600;
+      padding: 10px 16px; border-radius: 999px; opacity: 0; transition: 0.2s ease; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .tab { display: none; }
+    .tab.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">YOOCA <span>MEMO</span></div>
+      <span class="save-pill" id="saveStatus">자동 저장됨</span>
+    </header>
+
+    <section class="tab active" id="tab-notes">
+      <div class="card">
+        <input id="searchInput" type="search" placeholder="제목, 본문, 태그 검색" oninput="renderMemos()" />
+        <div class="filter-bar" id="filterBar" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <input id="memoTitle" type="text" placeholder="제목 (선택)" />
+        <textarea id="memoBody" placeholder="떠오른 생각이나 카피를 적어봐. 체크리스트는 줄 앞에 '- [ ] ' 입력"></textarea>
+        <div class="row">
+          <select id="memoTag" style="flex:1;">
+            <option value="아이디어">아이디어</option>
+            <option value="카피·기획">카피·기획</option>
+            <option value="독서·리뷰">독서·리뷰</option>
+            <option value="일정·할일">일정·할일</option>
+          </select>
+          <button class="chip" id="pinToggle" onclick="toggleDraftPin()">고정 OFF</button>
+        </div>
+        <div class="row">
+          <button class="btn-primary" id="saveBtn" onclick="saveMemo()">메모 저장</button>
+          <button class="btn-ghost" id="cancelEditBtn" style="display:none;" onclick="resetForm()">취소</button>
+        </div>
+      </div>
+
+      <div id="memoList"></div>
+    </section>
+
+    <section class="tab" id="tab-backup">
+      <div class="card">
+        <h3 style="margin:0 0 8px; font-size:16px;">백업 & 복원</h3>
+        <p style="margin:0 0 12px; font-size:13.5px; color:var(--text-sub); line-height:1.5;">
+          브라우저 저장소(localStorage)에 보관돼. 기기 바꿀 때 JSON으로 내보내거나 다시 불러올 수 있어.
+        </p>
+        <div class="row">
+          <button class="btn-primary" onclick="exportJson()">JSON 다운로드</button>
+          <button class="btn-ghost" onclick="document.getElementById('importFile').click()">JSON 가져오기</button>
+          <input id="importFile" type="file" accept="application/json" style="display:none;" onchange="importJson(event)" />
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="nav-wrap">
+    <nav class="nav">
+      <button class="active" id="nav-notes" onclick="switchTab('notes')">메모</button>
+      <button id="nav-backup" onclick="switchTab('backup')">백업·복원</button>
+    </nav>
+  </div>
+
+  <script>
+    const KEY = 'yooca_memo_v1';
+    const TAGS = ['전체', '고정됨', '아이디어', '카피·기획', '독서·리뷰', '일정·할일'];
+
+    let state = {
+      filter: '전체',
+      editingId: null,
+      draftPinned: false,
+      memos: loadMemos()
+    };
+
+    function loadMemos() {
+      try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+    }
+    function persist() {
+      localStorage.setItem(KEY, JSON.stringify(state.memos));
+      document.getElementById('saveStatus').textContent = '저장됨 ' + new Date().toTimeString().slice(0,5);
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 1900);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav button').forEach(el => el.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      document.getElementById(`nav-${tab}`).classList.add('active');
+    }
+
+    function toggleDraftPin() {
+      state.draftPinned = !state.draftPinned;
+      const btn = document.getElementById('pinToggle');
+      btn.textContent = state.draftPinned ? '고정 ON' : '고정 OFF';
+      btn.classList.toggle('active', state.draftPinned);
+    }
+
+    function saveMemo() {
+      const title = document.getElementById('memoTitle').value.trim();
+      const body = document.getElementById('memoBody').value.trim();
+      const tag = document.getElementById('memoTag').value;
+      if (!title && !body) return toast('내용을 먼저 입력해 줘');
+
+      const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      if (state.editingId) {
+        state.memos = state.memos.map(m => m.id === state.editingId
+          ? { ...m, title, body, tag, pinned: state.draftPinned, updatedAt: now }
+          : m);
+        toast('수정했어');
+      } else {
+        state.memos.unshift({
+          id: Date.now(), title, body, tag, pinned: state.draftPinned, updatedAt: now
+        });
+        toast('저장했어');
+      }
+      persist();
+      resetForm();
+      renderMemos();
+    }
+
+    function editMemo(id) {
+      const m = state.memos.find(x => x.id === id);
+      if (!m) return;
+      state.editingId = id;
+      state.draftPinned = !!m.pinned;
+      document.getElementById('memoTitle').value = m.title || '';
+      document.getElementById('memoBody').value = m.body || '';
+      document.getElementById('memoTag').value = m.tag || '아이디어';
+      const btn = document.getElementById('pinToggle');
+      btn.textContent = state.draftPinned ? '고정 ON' : '고정 OFF';
+      btn.classList.toggle('active', state.draftPinned);
+      document.getElementById('saveBtn').textContent = '수정 완료';
+      document.getElementById('cancelEditBtn').style.display = 'inline-block';
+      switchTab('notes');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetForm() {
+      state.editingId = null;
+      state.draftPinned = false;
+      document.getElementById('memoTitle').value = '';
+      document.getElementById('memoBody').value = '';
+      document.getElementById('saveBtn').textContent = '메모 저장';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      const btn = document.getElementById('pinToggle');
+      btn.textContent = '고정 OFF'; btn.classList.remove('active');
+    }
+
+    function togglePin(id) {
+      state.memos = state.memos.map(m => m.id === id ? { ...m, pinned: !m.pinned } : m);
+      persist(); renderMemos();
+    }
+
+    function deleteMemo(id) {
+      state.memos = state.memos.filter(m => m.id !== id);
+      persist(); renderMemos(); toast('삭제했어');
+    }
+
+    function toggleCheckLine(id, lineIdx) {
+      state.memos = state.memos.map(m => {
+        if (m.id !== id) return m;
+        const lines = (m.body || '').split('\n');
+        const line = lines[lineIdx] || '';
+        if (/^- \[ \] /.test(line)) lines[lineIdx] = line.replace('- [ ] ', '- [x] ');
+        else if (/^- \[x\] /i.test(line)) lines[lineIdx] = line.replace(/^- \[x\] /i, '- [ ] ');
+        return { ...m, body: lines.join('\n') };
+      });
+      persist(); renderMemos();
+    }
+
+    function renderBody(memo) {
+      const lines = (memo.body || '').split('\n');
+      return lines.map((line, idx) => {
+        if (/^- \[ \] /.test(line)) {
+          return `<div class="check-line" onclick="toggleCheckLine(${memo.id},${idx})">□ ${esc(line.slice(6))}</div>`;
+        }
+        if (/^- \[x\] /i.test(line)) {
+          return `<div class="check-line done" onclick="toggleCheckLine(${memo.id},${idx})">☑ ${esc(line.slice(6))}</div>`;
+        }
+        return `<div class="memo-body" style="margin-top:${idx?2:0}px;">${esc(line)}</div>`;
+      }).join('');
+    }
+
+    function renderFilters() {
+      document.getElementById('filterBar').innerHTML = TAGS.map(t =>
+        `<button class="chip ${state.filter===t?'active':''}" onclick="setFilter('${t}')">${t}</button>`
+      ).join('');
+    }
+
+    function setFilter(t) { state.filter = t; renderFilters(); renderMemos(); }
+
+    function renderMemos() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      let list = [...state.memos].sort((a,b) => (b.pinned?1:0) - (a.pinned?1:0) || b.id - a.id);
+      if (state.filter === '고정됨') list = list.filter(m => m.pinned);
+      else if (state.filter !== '전체') list = list.filter(m => m.tag === state.filter);
+      if (q) list = list.filter(m => `${m.title} ${m.body} ${m.tag}`.toLowerCase().includes(q));
+
+      const el = document.getElementById('memoList');
+      if (!list.length) { el.innerHTML = `<div class="empty">조건에 맞는 메모가 없어.</div>`; return; }
+
+      el.innerHTML = list.map(m => `
+        <article class="memo-item">
+          <div class="memo-top">
+            <div class="memo-title">${m.pinned ? '📌 ' : ''}${esc(m.title || '제목 없음')}</div>
+            <span class="memo-tag">${esc(m.tag || '아이디어')}</span>
+          </div>
+          <div style="margin-top:8px;">${renderBody(m)}</div>
+          <div class="memo-foot">
+            <span>${esc(m.updatedAt || '')}</span>
+            <div class="actions">
+              <button class="mini-btn" onclick="togglePin(${m.id})">${m.pinned ? '해제' : '고정'}</button>
+              <button class="mini-btn" onclick="editMemo(${m.id})">수정</button>
+              <button class="mini-btn danger" onclick="deleteMemo(${m.id})">삭제</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state.memos, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `yooca-memo-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      toast('백업 파일 받았어');
+    }
+
+    function importJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data)) return toast('올바른 백업 파일이 아니야');
+          const map = new Map();
+          [...data, ...state.memos].forEach(m => { if (m && m.id) map.set(m.id, m); });
+          state.memos = Array.from(map.values());
+          persist(); renderMemos(); toast('복원 완료');
+        } catch { toast('읽기 실패'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    renderFilters();
+    renderMemos();
+  </script>
+</body>
+</html>
